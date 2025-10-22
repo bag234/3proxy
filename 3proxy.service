@@ -1,0 +1,16 @@
+[Unit]
+Description=3proxy Proxy Server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/usr/local/bin/3proxy /etc/3proxy/3proxy.cfg
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+# Run as dedicated user for security; create this user on the system
+#User=proxy
+#Group=proxy
+
+[Install]
+WantedBy=multi-user.target

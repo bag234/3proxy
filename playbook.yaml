@@ -1,0 +1,80 @@
+- name: "Instale and config 3proxy"
+  hosts: all
+  vars:
+    repo_git: "https://github.com/3proxy/3proxy.git"
+  tasks: 
+    - name: "Update package"
+      become: yes
+      apt:
+        update_cache: yes
+      
+    - name: "Install Build kit"
+      become: yes 
+      apt:
+        name: "{{item}}"
+        state: present
+      loop:
+        - git
+        - curl
+        - gcc 
+        - build-essential
+
+    - name: "Make Temp build flouder"
+      file:
+        state: directory
+        path: "~/3proxy"
+        mode: "0755"
+    
+    - name: "Download actual 3proxy from git"
+      git: 
+        repo: "{{ repo_git }}"
+        dest: "{{ ansible_env.HOME }}/3proxy"
+        clone: yes
+        update: yes
+    
+    - name: "Build local server"
+      command: "make -f Makefile.Linux"
+      args:
+        chdir: "{{ ansible_env.HOME }}/3proxy"
+    
+    - name: "Make install folder"
+      become: yes
+      file:
+        state: directory
+        path: "/etc/3proxy"
+        mode: "0755"
+    
+    - name: "Install 3proxy binary files"
+      become: yes
+      copy:
+        src: "{{ ansible_env.HOME }}/3proxy/bin/3proxy"
+        dest: "/usr/local/bin/3proxy"
+        remote_src: yes
+        mode: "0755"
+    
+    - name: "Install 3proxy config files"
+      become: yes
+      copy:
+        src: "./3proxy.cfg"
+        dest: "/etc/3proxy/3proxy.cfg"
+        mode: "0644"
+    
+    - name: "Create systemd service file"
+      become: yes 
+      copy:
+        src: "./3proxy.service"
+        dest: "/etc/systemd/system/3proxy.service"
+        mode: "0644"
+
+    - name: "Reload systemd daemon"
+      become: yes
+      systemd:
+        daemon_reload: yes
+
+    - name: "Enable and start 3proxy service"
+      become: yes
+      systemd:
+        name: "3proxy"
+        enabled: yes
+        state: started
+
